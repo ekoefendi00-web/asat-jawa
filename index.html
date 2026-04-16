@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="jv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ASAT 2026 - SDN NGASEM I - BASA JAWA</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Javanese&display=swap');
+        :root { --primary: #15803d; --bg: #f1f5f9; --white: #ffffff; --danger: #ef4444; --border: #e2e8f0; }
+        * { box-sizing: border-box; transition: all 0.2s ease; font-family: 'Inter', 'Noto Sans Javanese', sans-serif; }
+        body { background: var(--bg); margin: 0; user-select: none; overflow-x: hidden; }
+        #login-page { position: fixed; inset: 0; background: linear-gradient(135deg, #166534, #064e3b); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+        .login-card { background: white; padding: 40px; border-radius: 20px; width: 100%; max-width: 420px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
+        header { background: var(--white); border-bottom: 2px solid var(--border); padding: 0 25px; display: none; justify-content: space-between; align-items: center; height: 70px; position: sticky; top: 0; z-index: 100; }
+        .timer-box { background: #fff1f2; padding: 10px 15px; border-radius: 10px; font-weight: 800; color: var(--danger); font-family: monospace; font-size: 1.2rem; }
+        .main-wrapper { display: none; padding: 20px; gap: 20px; max-width: 1200px; margin: 0 auto; }
+        .soal-section { flex: 2; background: white; border-radius: 15px; padding: 25px; border: 1px solid var(--border); min-height: 400px; }
+        .passage-box { background: #fdf6e3; border-left: 5px solid #f59e0b; padding: 15px; margin-bottom: 20px; border-radius: 8px; font-style: italic; white-space: pre-line; font-size: 1rem; color: #444; }
+        .opt-item { border: 1px solid var(--border); padding: 12px; margin-bottom: 10px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+        .opt-item.selected { background: #f0fdf4; border: 2px solid var(--primary); font-weight: 600; }
+        .opt-label { min-width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; }
+        .selected .opt-label { background: var(--primary); color: white; border: none; }
+        input[type="text"], textarea { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; margin-top: 10px; font-size: 1rem; }
+        .sidebar { width: 300px; background: white; border-radius: 15px; padding: 20px; border: 1px solid var(--border); height: fit-content; position: sticky; top: 90px; }
+        .grid-nomor { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 10px; }
+        .btn-nomor { aspect-ratio: 1/1; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 5px; font-size: 0.8rem; font-weight: bold; background: white; }
+        .btn-nomor.filled { background: var(--primary); color: white; border-color: var(--primary); }
+        .btn-nomor.active { border: 2px solid black; }
+        .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.8); z-index: 9999; justify-content: center; align-items: center; flex-direction: column; }
+        #result-page { display: none; text-align: center; padding: 50px; background: white; margin: 50px auto; max-width: 500px; border-radius: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        @media (max-width: 768px) { .main-wrapper { flex-direction: column; } .sidebar { width: 100%; position: static; } }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<div id="loading" class="loading-overlay">
+    <div style="border: 5px solid #f3f3f3; border-top: 5px solid var(--primary); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite;"></div>
+    <p style="margin-top: 10px; font-weight: bold;">Saweg diproses...</p>
+</div>
+
+<div id="login-page">
+    <div class="login-card">
+        <img src="https://awsimages.detik.net.id/community/media/visual/2023/05/02/lambang-tut-wuri-handayani.png?w=700&q=90" width="70" alt="Logo">
+        <h2 style="color: var(--primary); margin-bottom: 5px;">ASAT BASA JAWA</h2>
+        <p style="font-weight: bold; color: #666; margin-bottom: 25px;">SDN NGASEM I - 2026</p>
+        <div style="text-align: left;">
+            <label style="font-size: 0.8rem; font-weight: bold;">Asma Lengkap</label>
+            <input type="text" id="stu-name" placeholder="Tulis asma..." required>
+            <label style="font-size: 0.8rem; font-weight: bold; display: block; margin-top: 15px;">Nomer Peserta</label>
+            <input type="text" id="stu-id" placeholder="Tulis nomer..." required>
+        </div>
+        <button onclick="startExam()" style="width: 100%; padding: 15px; background: var(--primary); color: white; border: none; border-radius: 10px; margin-top: 25px; font-weight: bold; cursor: pointer;">MULAI UJIAN</button>
+    </div>
+</div>
+
+<header id="exam-header">
+    <div>
+        <small style="color: #888;">PESERTA</small>
+        <div id="user-display" style="font-weight: 800; color: var(--primary);">NAMA</div>
+    </div>
+    <div class="timer-box" id="timer">90:00</div>
+</header>
+
+<div class="main-wrapper" id="exam-body">
+    <div class="soal-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h4 id="header-no" style="margin: 0;">SOAL NO 1</h4>
+            <span id="q-type" style="font-size: 0.7rem; background: #eee; padding: 3px 8px; border-radius: 4px;">PG</span>
+        </div>
+        <div id="passage-container"></div>
+        <div id="q-text" style="margin-bottom: 20px; font-size: 1.1rem; font-weight: 600; line-height: 1.6;"></div>
+        <div id="ans-area"></div>
+        <div style="margin-top: 30px; display: flex; gap: 10px; border-top: 1px solid #eee; padding-top: 20px;">
+            <button onclick="nav(-1)" style="flex:1; padding:12px; border-radius:8px; border:1px solid #ccc; cursor:pointer; font-weight: bold;">KEMBALI</button>
+            <button onclick="nav(1)" id="btn-next" style="flex:2; padding:12px; border-radius:8px; background:var(--primary); color:white; border:none; cursor:pointer; font-weight: bold;">LANJUT</button>
+        </div>
+    </div>
+    <div class="sidebar">
+        <div style="font-weight: bold; margin-bottom: 10px; display: flex; justify-content: space-between;">
+            <span>NAVIGASI</span>
+            <span id="progress" style="color: var(--primary);">0/50</span>
+        </div>
+        <div class="grid-nomor" id="nav-grid"></div>
+        <button onclick="confirmFinish()" style="width:100%; margin-top:20px; padding:15px; background:var(--danger); color:white; border:none; border-radius:10px; font-weight:bold; cursor:pointer;">SELESAI & KIRIM</button>
+    </div>
+</div>
+
+<div id="result-page">
+    <div style="font-size: 50px; margin-bottom: 10px;">✅</div>
+    <h2 style="color: var(--primary);">BERHASIL DIKIRIM</h2>
+    <p>Matur nuwun sampun ngerjakaken kanthi jujur.<br>Jawaban sampeyan sampun aman ing sistem.</p>
+    <button onclick="location.reload()" style="padding:12px 25px; background:var(--primary); color:white; border:none; border-radius:8px; cursor:pointer; font-weight: bold; margin-top: 15px;">Metu</button>
+</div>
+
+<script>
+    // 1. GANTOS KALIYAN URL WEB APP PANJENENGAN!
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKg2o5Q3D8P0J7lGo4wwEhAZ7u2QtEE1TJLCPkIVKISpPBP94iOGvVlgGmEbDxYtoA/exec";
+
+    const bankSoal = [
+        // 35 SOAL PG
+        { id: 1, type: 'pg', q: "Pacelathon asale saka tembung lingga celathu. Tegese tembung kang kecethak miring (celathu) yaiku ....", o: ["tukaran", "omong-omongan", "rasan-rasan", "tukar padu"], a: "B" },
+        { id: 2, type: 'pg', passage: "Windy: 'Apa kelasmu sesok ana pelajaran Basa Jawa?'\nNisa: 'Ora ana Win. Ana apa to win?'\nWindy: 'Aku arep nyilih Pepak Basa jwa, oleh ora?'", q: "Pacelathon ing dhuwur migunakake ragam basa ....", o: ["krama inggil", "krama alus", "ngoko lugu", "krama lugu"], a: "C" },
+        { id: 3, type: 'pg', q: "Topik kang dibahas pacelathon ing dhuwur yaiku ....", o: ["dol tinuku", "tetulungan", "pendidikan", "unggah ungguh"], a: "C" },
+        { id: 4, type: 'pg', passage: "Bapak: 'Lagi apa ta nduk?'\nSiti: 'Nembe sinau pak, keleresan menika wonten garapan wucalan Basa Jawa ingkang dereng kula mangertosi'", q: "Ana pacelathon ing nduwur siti lagi .....", o: ["lagi sekolah", "lagi turu", "lagi sinau", "lagi mangan"], a: "C" },
+        { id: 5, type: 'pg', q: "Kang ditakonake Siti marang Bapake yaiku babagan ....", o: ["listrik mlebu desa", "paedahe listrik", "nyiptakake listrik", "cara nggunakake listrik"], a: "B" },
+        { id: 6, type: 'pg', q: "Anggone matur Siti marang Bapake nggunakake basa ....", o: ["ngoko alus", "krama alus", "krama inggil", "krama madya"], a: "B" },
+        { id: 7, type: 'pg', q: "Sakdurunge ana listrik, panguripane wong padha rekasa. Tegese tembung kang kecetak miring (rekasa) yaiku ....", o: ["urip seneng", "urip susah", "urip mulya", "urip sugeh"], a: "B" },
+        { id: 8, type: 'pg', passage: "Yanti: 'Menawi setlika inggih nganggo setrika listrik, kantun nancepaken setrikanipun lajeng benter.'", q: "Tegese tembung kang kecetak miring (benter) yaiku ....", o: ["panas", "adem", "anyep", "asrep"], a: "A" },
+        { id: 9, type: 'pg', q: "Jono: 'tindak magelang, nitih nopo Bu Lik?'\nBu Lik: '...................'", q: "Ukara kang trep kanggo nerusake pacelathon ing dhuwur yaiku ....", o: ["kula badhe nitih sepur", "kula badhe numpak sepur", "aku badhe nunggang sepur", "aku arep numpak sepur"], a: "D" },
+        { id: 10, type: 'pg', q: "Gatekna aksara jawa iki: <br><span style='font-size:1.6rem'>ꦱꦼꦱꦸꦏ꧀ꦢꦶꦤꦏꦩꦶꦱ꧀</span><br> Ukara ing dhuwur diwaca ....", o: ["saiki dina kemis", "saka dina kamis", "bubar dina kamis", "sesuk dina kamis"], a: "D" },
+        { id: 11, type: 'pg', q: "'Ajar basa krama', menawa ditulis aksara jawa yaiku ....", o: ["ꦄꦗꦂꦧꦱꦏꦿꦩ", "ꦄꦗꦂꦧꦱꦗꦮ", "ꦄꦗꦂꦧꦱꦔꦺꦴꦏꦺꦴ", "ꦄꦗꦂꦧꦱꦩꦢꦾ"], a: "A" },
+        { id: 12, type: 'pg', q: "Gatekna ukara jawa iki: <br><span style='font-size:1.4rem'>ꦥꦏ꧀ꦢꦺꦠꦶꦤ꧀ꦢꦏ꧀ꦮꦺꦴꦤ꧀ꦠꦼꦤ꧀ꦱꦭꦠꦶꦒꦶꦤꦶꦠꦶꦃꦏꦿꦺꦠ</span>", o: ["Pakde wonten ing salatiga nitih sepur", "Pakde tindak wonten ing salatiga nitih kereta", "Pakde wonten ing salatiga nitih kereta", "Pakde tindak wonten ing salatiga nitih kreta"], a: "D" },
+        { id: 13, type: 'pg', q: "Micara gagasan utawa panemu sarana lisan ana ngarepe wong kahe kanthi ancas tinantu iku pengerten saka .....", o: ["geguritan", "pidato", "sajak", "tembang"], a: "B" },
+        { id: 14, type: 'pg', q: "Isi pidato kasebut ngenani babagan ....", o: ["nggulawenthah", "pawiyatan", "perpisahan", "ngangsu kawruh"], a: "C" },
+        { id: 15, type: 'pg', q: "Ingkang kinurmatan Bapak Kepala Sekolah. Ukara kasebut perangan pidato yaiku ....", o: ["salam pambuka", "pambuka", "surasa basa", "wasana basa"], a: "B" },
+        { id: 16, type: 'pg', q: "Mugi-mugi sedaya amal kesaenan panjenengan pikantuk piwales saking Gusti. Ukara kasebut perangan ....", o: ["pambuka", "surasa basa", "dudutan", "pangarep-arep"], a: "D" },
+        { id: 17, type: 'pg', q: "Puji syukur dhumateng Gusti Kang Maha Agung. Ukara kasebut perangan ....", o: ["salam pambuka", "pambuka", "isi", "panutup"], a: "B" },
+        { id: 18, type: 'pg', q: "Salam pambuka pidato yaiku ....", o: ["Asalamualaikum wr. Wb", "Ingkang kinurmatan", "Ngaturaken puji syukur", "Wassalamualaikum wr wb"], a: "A" },
+        { id: 19, type: 'pg', q: "Sakdurunge nulis teks pidato kudu gawe .....", o: ["cengkorongan", "paragraf", "babagan", "isi pidhato"], a: "A" },
+        { id: 20, type: 'pg', q: "Cukup semanten atur kula, mbok bilih wonten kalepatan nyuwun pangapunten. Iku perangan ....", o: ["pambuka", "surasa basa", "isi", "wasana basa"], a: "D" },
+        { id: 21, type: 'pg', q: "Angka jawa ꧇꧕꧇ yen ditulis angka latin yaiku ....", o: ["4", "5", "6", "7"], a: "B" },
+        { id: 22, type: 'pg', q: "Rini saiki munggah kelas 6. Angka 6 yen ditulis nganggo angka jawa dadine ....", o: ["꧇꧔꧈", "꧇꧕꧈", "꧇꧖꧈", "꧇꧗꧈"], a: "C" },
+        { id: 23, type: 'pg', q: "Tahun iki Doni umur 12 tahun. Angka 12 yen ditulis angka jawa yaiku ....", o: ["꧇꧓꧒꧈", "꧇꧑꧒꧈", "꧇꧔꧒꧈", "꧇꧒꧒꧈"], a: "B" },
+        { id: 24, type: 'pg', q: "Angka jawa ꧇꧒꧐꧒꧔꧈ yen diwaca dadi tahun ....", o: ["2023", "2024", "2025", "2026"], a: "B" },
+        { id: 25, type: 'pg', q: "Samubarang sing dialami manungsa saka tangi nganti turu maneh diarani ....", o: ["narasi", "pasulayan", "pengalaman", "pawarta"], a: "C" },
+        { id: 26, type: 'pg', q: "Dinten ahad kula nderek Bapak Gugur Gunung. Tegese gugur gunung yaiku .....", o: ["kerja kelompok", "kerja bareng-bareng", "guyup rukun", "kerja bakti"], a: "D" },
+        { id: 27, type: 'pg', q: "Pengalaman sing nyenengake yaiku ....", o: ["tibo saka sepedah", "entuk hadiah amarga juara 1", "nangis amarga dhuwite ilang", "lara untu"], a: "B" },
+        { id: 28, type: 'pg', q: "Saben esuk Budi nyaponi latar. Ukara kasebut pengalaman sing ....", o: ["nyedihake", "nyenengake", "biasa wae", "istimewa"], a: "C" },
+        { id: 29, type: 'pg', q: "Lelakon sing wis tau dialami diarani ....", o: ["dongeng", "pengalaman", "cerkak", "geguritan"], a: "B" },
+        { id: 30, type: 'pg', q: "Conto cerita pengalaman sing nyedehake yaiku ....", o: ["Doni tibo saka sepedah", "Lulus ujian", "Tuku sepedah anyar", "Adik iso mlaku"], a: "A" },
+        { id: 31, type: 'pg', q: "Urut-urutane cerita diarani ....", o: ["tema", "alur", "amanat", "latar"], a: "B" },
+        { id: 32, type: 'pg', q: "Panggonan kedadeane cerita diarani ....", o: ["latar", "paraga", "tema", "amanat"], a: "A" },
+        { id: 33, type: 'pg', q: "Radit balapan pit banjur sepedahne tugel dadi loro. Iku pengalaman sing ....", o: ["Nyedehake", "Nyenengake", "Nabet ati", "Ora berkesan"], a: "A" },
+        { id: 34, type: 'pg', q: "Yen nulis cerita pengalaman kudu nggatekake ....", o: ["urutan wektu", "duwit", "panganan", "klambi"], a: "A" },
+        { id: 35, type: 'pg', q: "Sesorah iku padha karo ....", o: ["nembang", "pidato", "macapat", "dongeng"], a: "B" },
+
+        // 10 ISIAN
+        { id: 36, type: 'isian', q: "PKL: 'Kurang luwih wis rong tahun.' <br> Pitakonane Kirana kang trep yaiku ....", a: "" },
+        { id: 37, type: 'isian', q: "Bocah marang wong tuwo nggunakake basa ....", a: "" },
+        { id: 38, type: 'isian', q: "Tembung 'tuku' krama aluse yaiku ....", a: "" },
+        { id: 39, type: 'isian', q: "Atur pambagya dhumateng para tamu iku perangan ....", a: "" },
+        { id: 40, type: 'isian', q: "'Wasana cekap semanten atur kula...' Perangan iki diarani ....", a: "" },
+        { id: 41, type: 'isian', q: "Angka jawa ꧇꧑꧕꧈ yen ditulis latin yaiku ....", a: "" },
+        { id: 42, type: 'isian', q: "Simbah nembe kemawon ... saking Solo. (tindak/mangkat)", a: "" },
+        { id: 43, type: 'isian', q: "Pengalaman sing njalari ati seneng banget diarani pengalaman sing ....", a: "" },
+        { id: 44, type: 'isian', q: "Urutan wektu kedadeane pengalaman diarani ....", a: "" },
+        { id: 45, type: 'isian', q: "Pengalaman sing njalari ati susah iku pengalaman sing ....", a: "" },
+
+        // 5 URAIAN
+        { id: 46, type: 'uraian', q: "“Sangune 6500 rupiah” Tulisen nganggo aksara jawa!", a: "" },
+        { id: 47, type: 'uraian', q: "Sebutna apa bae cengkorongane pidato!", a: "" },
+        { id: 48, type: 'uraian', q: "Gawea ukara nggunakake basa krama: 'Ibu tuku sayur ing pasar'", a: "" },
+        { id: 49, type: 'uraian', q: "Apa sing diarani pengalaman sing nyenengake? Wenehana contone 1!", a: "" },
+        { id: 50, type: 'uraian', q: "Gawea cerita pengalaman sedhela wae sing topike “nggawe layangan”!", a: "" }
+    ];
+
+    let current = 0, answers = {}, startTime;
+
+    async function startExam() {
+        const name = document.getElementById('stu-name').value;
+        const id = document.getElementById('stu-id').value;
+        if (!name || !id) return alert("Asma lan Nomer Peserta kudu diisi!");
+
+        document.getElementById('loading').style.display = 'flex';
+        try {
+            const resp = await fetch(`${SCRIPT_URL}?action=checkStatus&no_peserta=${encodeURIComponent(id)}`);
+            const status = await resp.text();
+            document.getElementById('loading').style.display = 'none';
+
+            if (status === "exists") {
+                alert("Ngapunten, Nomer Peserta iki (" + id + ") sampun nate ngerjakaken.");
+            } else {
+                startTime = new Date().toLocaleString();
+                document.getElementById('login-page').style.display = 'none';
+                document.getElementById('exam-header').style.display = 'flex';
+                document.getElementById('exam-body').style.display = 'flex';
+                document.getElementById('user-display').innerText = name.toUpperCase();
+                initNav(); render(); startTimer(90);
+            }
+        } catch (e) {
+            document.getElementById('loading').style.display = 'none';
+            alert("Error: Priksa SCRIPT_URL!");
+        }
+    }
+
+    function initNav() {
+        const grid = document.getElementById('nav-grid');
+        grid.innerHTML = "";
+        bankSoal.forEach((_, i) => {
+            const btn = document.createElement('div');
+            btn.className = 'btn-nomor'; btn.id = 'bn-' + i;
+            btn.innerText = i + 1; btn.onclick = () => { current = i; render(); };
+            grid.appendChild(btn);
+        });
+    }
+
+    function render() {
+        const s = bankSoal[current];
+        document.getElementById('header-no').innerText = "SOAL NO " + (current + 1);
+        document.getElementById('q-type').innerText = (current < 35) ? "PILIHAN GANDA" : (current < 45 ? "ISIAN" : "URAIAN");
+        document.getElementById('q-text').innerHTML = s.q;
+        document.getElementById('passage-container').innerHTML = s.passage ? `<div class="passage-box">${s.passage}</div>` : "";
+        
+        const area = document.getElementById('ans-area');
+        area.innerHTML = "";
+        if(s.type === 'pg') {
+            s.o.forEach((opt, i) => {
+                const char = String.fromCharCode(65 + i);
+                const div = document.createElement('div');
+                div.className = 'opt-item' + (answers[current] === char ? ' selected' : '');
+                div.innerHTML = `<div class="opt-label">${char}</div><div>${opt}</div>`;
+                div.onclick = () => { answers[current] = char; render(); updateUI(); };
+                area.appendChild(div);
+            });
+        } else {
+            const input = s.type === 'isian' ? document.createElement('input') : document.createElement('textarea');
+            if(s.type === 'uraian') input.rows = 4;
+            input.value = answers[current] || "";
+            input.placeholder = "Wangsulana ing kene...";
+            input.oninput = (e) => { answers[current] = e.target.value; updateUI(); };
+            area.appendChild(input);
+        }
+        updateUI();
+    }
+
+    function updateUI() {
+        bankSoal.forEach((_, i) => {
+            const btn = document.getElementById('bn-' + i);
+            if(answers[i]) btn.classList.add('filled');
+            else btn.classList.remove('filled');
+            i === current ? btn.classList.add('active') : btn.classList.remove('active');
+        });
+        document.getElementById('progress').innerText = Object.keys(answers).length + "/" + bankSoal.length;
+    }
+
+    function nav(d) { if(current + d >= 0 && current + d < bankSoal.length) { current += d; render(); } }
+
+    function startTimer(m) {
+        let t = m * 60;
+        const iv = setInterval(() => {
+            let mn = Math.floor(t/60), s = t%60;
+            document.getElementById('timer').innerText = `${mn}:${s<10?'0':''}${s}`;
+            if(t-- <= 0) { clearInterval(iv); submitToGoogle(); }
+        }, 1000);
+    }
+
+    function confirmFinish() { 
+        const unfilled = bankSoal.length - Object.keys(answers).length;
+        if(confirm(unfilled > 0 ? `Isih ana ${unfilled} soal kosong. Yakin arep dikirim?` : "Yakin sampun rampung?")) submitToGoogle(); 
+    }
+
+    async function submitToGoogle() {
+        document.getElementById('loading').style.display = 'flex';
+        let skorPG = 0;
+        bankSoal.forEach((s, i) => { if(s.type === 'pg' && answers[i] === s.a) skorPG++; });
+
+        const formData = new URLSearchParams();
+        formData.append('nama', document.getElementById('stu-name').value);
+        formData.append('nomor_peserta', document.getElementById('stu-id').value);
+        formData.append('skor_pg', skorPG);
+        formData.append('jawaban_lengkap', JSON.stringify(answers));
+
+        try {
+            await fetch(SCRIPT_URL, { method: "POST", body: formData, mode: "no-cors" });
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('exam-body').style.display = 'none';
+            document.getElementById('exam-header').style.display = 'none';
+            document.getElementById('result-page').style.display = 'block';
+        } catch (e) { 
+            document.getElementById('loading').style.display = 'none';
+            alert("Gagal kirim!"); 
+        }
+    }
+</script>
+</body>
+</html>
